@@ -1,0 +1,33 @@
+# data (re-downloadable from the open sources in each README)
+data/
+data_*/
+globaldata/
+**/raw/
+*.nc
+*.hdf
+*.h5
+*.he5
+*.grib
+*.grib2
+*.tif
+*.tiff
+*.zip
+*.npz
+# rendered output / intermediate frames
+frames/
+renders/
+output/
+*.mp4
+*.mov
+*.png
+*.jpg
+*.jpeg
+# previews are tracked explicitly; ignore stray images otherwise
+!**/preview.gif
+# envs / junk
+.venv/
+venv/
+__pycache__/
+*.pyc
+.DS_Store
+.ipynb_checkpoints/

@@ -1,0 +1,7 @@
+[GPM_3IMERGHH] 288 granules -> /Users/priyankashukla/Documents/miscellaneous/brown_ocean_helene/data/imerg
+[GPM_3IMERGHH] DONE 288 files in 148s
+[M2T1NXSLV] 6 granules -> /Users/priyankashukla/Documents/miscellaneous/brown_ocean_helene/data/merra2
+[M2T1NXSLV] DONE 6 files in 149s
+[SPL4SMGP] 49 granules -> /Users/priyankashukla/Documents/miscellaneous/brown_ocean_helene/data/smap
+[SPL4SMGP] DONE 147 files in 451s
+ALL DOWNLOADS COMPLETE

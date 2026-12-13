@@ -1,0 +1,15 @@
+chunk 0-150 done
+chunk 600-750 done
+chunk 900-1050 done
+chunk 1050-1200 done
+chunk 750-900 done
+chunk 450-600 done
+chunk 300-450 done
+chunk 1200-1350 done
+chunk 150-300 done
+chunk 1950-1980 done
+chunk 1350-1500 done
+chunk 1500-1650 done
+chunk 1650-1800 done
+chunk 1800-1950 done
+ALL FRAMES DONE:     1830 frames

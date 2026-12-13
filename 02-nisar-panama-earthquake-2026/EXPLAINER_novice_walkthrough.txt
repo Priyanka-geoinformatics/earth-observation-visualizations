@@ -1,0 +1,521 @@
+================================================================================
+  THE 2026 PANAMA (AZUERO-SONA) Mw 7.7 EARTHQUAKE, SEEN WITH NISAR L-BAND RADAR
+  A plain-language walkthrough: what we did, what we found, and how much to trust it
+================================================================================
+
+  Written for a complete beginner. No prior knowledge of radar or earthquakes assumed.
+  Prepared: 2026-11-08
+  Target journal: IEEE Geoscience and Remote Sensing Letters (GRSL)
+  Earthquake: 9 October 2026, Mw 7.7, Azuero-Sona, Panama (USGS id us6000u18k)
+
+  HOW TO READ THIS FILE
+  ---------------------
+  Part 1  - The big picture (what question are we even asking?)
+  Part 2  - The ideas you need, explained with everyday analogies
+  Part 3  - The data we used
+  Part 4  - The procedure, step by step (what we did and WHY)
+  Part 5  - The results (the actual numbers, in plain words)
+  Part 6  - Critical analysis (where this is strong, where a skeptic could poke it,
+            and what we did about it)
+  Part 7  - Bottom line
+
+  A note on honesty: science is only useful if the weaknesses are stated as loudly
+  as the strengths. Part 6 is deliberately hard on our own work. That is a feature,
+  not a lack of confidence.
+
+
+================================================================================
+  PART 1 - THE BIG PICTURE
+================================================================================
+
+A huge earthquake (magnitude 7.7) struck Panama on 9 October 2026. The ground
+physically moved - in places by several METRES - along a fault (a crack in the
+Earth's crust).
+
+We want to MEASURE that ground movement from space, using radar satellites. Nothing
+is placed on the ground; we watch from orbit.
+
+There are two "colors" of radar used for this:
+
+  * C-band  - shorter radar wavelength (5.5 cm). This is what Europe's Sentinel-1
+              satellites use. It has been the workhorse for 10+ years.
+
+  * L-band  - longer radar wavelength (24.4 cm). This is what the brand-new NISAR
+              satellite (a joint NASA-ISRO mission) uses.
+
+THE CENTRAL CLAIM OF OUR STUDY:
+For a big earthquake in a wet, forested, tropical place like Panama, the long-
+wavelength L-band radar (NISAR) can measure the ground movement right next to the
+fault - exactly where the movement is biggest and most interesting - while the short-
+wavelength C-band radar (Sentinel-1) FAILS there. And we show, with the real data,
+*why* it fails, and that it is a specific, fixable-sounding-but-not-really failure
+called "aliasing" rather than the usual excuse ("the forest decorrelated the signal").
+
+That is the "new idea" that makes this worth a short paper (a "Letter").
+
+
+================================================================================
+  PART 2 - THE IDEAS YOU NEED (with everyday analogies)
+================================================================================
+
+2.1  HOW RADAR MEASURES GROUND MOVEMENT (InSAR)
+-----------------------------------------------
+The satellite sends a radar pulse down, it bounces off the ground, and comes back.
+The satellite measures how long the round trip took - essentially the distance to
+the ground - very precisely, using the "phase" of the radar wave.
+
+Now fly over the SAME spot again, days later. If the ground moved toward or away from
+the satellite in between, the distance changed, and the phase changed. By comparing
+the two passes we get an "interferogram" - a map of how much the ground moved along
+the line between the ground and the satellite.
+
+  KEY TERM: "LOS" = Line Of Sight. We only measure movement along the slanted line
+  from the ground up to the satellite - not purely up/down or purely sideways, but a
+  mixture. Think of it as your one-eyed view: you can tell something moved closer or
+  farther, but you can't fully tell if it went left, right, up, or down.
+
+This technique is called InSAR (Interferometric Synthetic Aperture Radar).
+
+2.2  FRINGES AND "WRAPPING" - the odometer problem
+--------------------------------------------------
+Radar phase is like a clock hand or an odometer that only goes 0 -> full -> 0 ->
+full, repeating. Each full turn ("one fringe", one cycle, "2 pi") corresponds to a
+fixed amount of ground movement:
+
+  * For L-band, one fringe = 12.2 cm of LOS movement (half of 24.4 cm).
+  * For C-band, one fringe = 2.8 cm of LOS movement (half of 5.5 cm).
+
+So the raw radar tells you "how far into the current turn you are," but NOT how many
+complete turns happened. If the real movement is 100 cm, an L-band odometer has
+turned about 8 times; a C-band odometer about 36 times. The raw data just shows the
+leftover partial turn. This repeating pattern is the classic "rainbow fringe" picture
+of an earthquake.
+
+  IMPORTANT CONSEQUENCE: Because each fringe is only 2.8 cm for C-band but 12.2 cm for
+  L-band, C-band's odometer spins MUCH faster for the same ground movement. Hold this
+  thought - it is the heart of the paper.
+
+2.3  "UNWRAPPING" - counting the turns
+--------------------------------------
+To get the true movement you must count the full turns and add them back. That is
+called "phase unwrapping." Software does it by walking across the image pixel by
+pixel, assuming the movement between neighboring pixels is small (less than half a
+turn), so it can tell when a turn has completed.
+
+2.4  THE NYQUIST LIMIT / ALIASING - the "wagon wheel" trap
+----------------------------------------------------------
+Here is the crucial rule. Unwrapping only works if, from one pixel to the next, the
+movement changes by LESS THAN HALF A FRINGE. If the ground movement is so steep that
+it changes by more than half a fringe between neighboring pixels, the counting breaks.
+The software literally cannot tell a fast-forward from a rewind.
+
+  ANALOGY: In old films, a spinning wagon wheel sometimes looks like it is turning
+  slowly backward. The camera's frame rate is too slow to keep up with the fast
+  spokes, so your eye is fooled. This is "aliasing." The information is there in the
+  world, but the sampling is too coarse to capture it.
+
+This "half a fringe per pixel" ceiling is called the NYQUIST LIMIT (0.5 cycle per
+pixel). Cross it and the measurement aliases - it collapses to a wrong, flattened,
+even reversed answer.
+
+Now combine this with section 2.2:
+  * Right next to a Mw 7.7 fault the ground movement is enormous and changes very
+    steeply over short distances (a steep "gradient").
+  * C-band's fringes are tiny (2.8 cm each), so its odometer must spin extremely fast
+    to keep up - and near the fault it spins TOO fast, crosses Nyquist, and aliases.
+  * L-band's fringes are 4.4x bigger (12.2 cm each), so for the SAME ground movement
+    its odometer spins 4.4x slower, stays under Nyquist, and still works.
+
+That 4.4x headroom is the whole physical advantage we are demonstrating.
+
+2.5  "COHERENCE" - a different problem C-band also has
+------------------------------------------------------
+Separate from aliasing, radar also needs the ground to "look the same" between the
+two passes. In wet tropical forest, leaves move, grow, and get rained on; the short
+C-band waves bounce off the tiny leaf structure and the two passes no longer match -
+the signal turns to noise. This is "decorrelation," and the number that measures it is
+"coherence" (1.0 = perfect match, 0 = pure noise; we treat >= 0.3 as usable).
+
+L-band's longer waves punch through the leaf canopy to the trunks, branches, and
+ground, which stay stable, so L-band keeps coherence where C-band loses it.
+
+  SO C-BAND HAS TWO SEPARATE WEAKNESSES NEAR A TROPICAL FAULT:
+    (A) decorrelation (forest noise), and
+    (B) aliasing (movement too steep for its tiny fringes).
+  A sloppy study would blur these together. A careful study separates them - because
+  our headline claim is specifically about (B), the one everyone forgets.
+
+2.6  "PIXEL OFFSETS" - a second, independent ruler that never needs unwrapping
+------------------------------------------------------------------------------
+There is a totally different way to measure big ground movement from the same radar
+images: instead of using the delicate phase, you track how far the actual image
+PATTERN (the speckle/texture) slid between the two passes, like matching two
+photographs and measuring the shift. This is "pixel offset tracking."
+
+  WHY IT MATTERS: Pixel offsets do NOT use fringes and do NOT need unwrapping, so they
+  do NOT have the aliasing problem at all. They are noisier and blurrier, but near the
+  fault - where the movement is huge - they give a reliable, independent "ground
+  truth." We lean on them heavily.
+
+2.7  "IONOSPHERE" - a long-wavelength nuisance
+----------------------------------------------
+The ionosphere (a charged layer high in the atmosphere) bends radar waves, and it
+bothers LONG wavelengths (L-band) more than short ones. It can add a fake signal of
+tens of centimetres. NISAR has a built-in trick ("split-spectrum") to estimate and
+subtract it. We apply that correction. (Pixel offsets are nearly immune to it.)
+
+2.8  "REFERENCING" - zero has to be somewhere
+---------------------------------------------
+InSAR only measures movement RELATIVE to some chosen point. We pick a far-away, quiet,
+stable point ("point R", about 38 km from the quake) and call its movement zero, then
+report everything relative to it. But here is a subtlety for a quake this big: the
+ground is actually moving a little even at R and beyond - the earthquake's reach is
+larger than our image. So "zero at R" is slightly wrong in an absolute sense. We fix
+that with a physics model (next item).
+
+2.9  THE "OKADA MODEL" - textbook physics of a fault
+----------------------------------------------------
+Okada (1985) is a famous formula: given a fault's size, depth, orientation, and how
+much it slipped, it predicts how the ground surface moves everywhere around it. We
+feed in the official USGS description of this earthquake's fault and get an
+independent, physics-based prediction of the movement - including the tiny residual
+movement at our "zero" point R. That lets us convert our relative map into an
+absolute one, and gives us a second independent opinion to check our radar against.
+
+2.10  A SECOND, SMALLER EARTHQUAKE NEARBY
+-----------------------------------------
+There was also a magnitude 6.6 quake (us6000u19w) about 77 km to the west. We have to
+make sure its ground movement is not leaking into our measurements and faking our
+result. (It isn't - see Part 5.)
+
+
+================================================================================
+  PART 3 - THE DATA WE USED
+================================================================================
+
+  * NISAR L-band (the star of the show):
+      - A "GUNW" product: the ready-made interferogram (fringes + coherence) for the
+        pair of passes bracketing the quake: 27 Sep 2026 and 9 Oct 2026 (12 days
+        apart), descending orbit, path 141, frame 85, HH polarization.
+      - A "GOFF" product: the pixel-offset (image-matching) product for the same pair.
+        This is our unwrapping-free near-fault ground truth.
+
+  * Sentinel-1 C-band (the comparison):
+      - A descending pair, path 113, 5 Oct -> 17 Oct 2026, processed through the
+        standard HyP3/GAMMA cloud pipeline (coherence, unwrapped LOS, incidence maps).
+      - Both NISAR and S1 are DESCENDING passes looking at the area from a similar
+        angle, which makes the comparison fair (we verified the angles - see Part 6).
+
+  * USGS earthquake information:
+      - The official fault solution (orientation, size, slip ~6.85 m, moment) used for
+        the Okada physics model and the absolute referencing.
+
+  * No GNSS/GPS ground stations exist close enough to this quake to give an
+    independent on-the-ground zero. (This is a real limitation; see Part 6.)
+
+
+================================================================================
+  PART 4 - THE PROCEDURE, STEP BY STEP (what we did and WHY)
+================================================================================
+
+STEP 0 - Feasibility check.
+  We first confirmed the right satellite passes existed and actually imaged the quake
+  area at the right times (NISAR pair + Sentinel-1 pairs on multiple tracks). They do.
+
+STEP 1 - Put both sensors on the SAME map grid.
+  We resampled NISAR and Sentinel-1 onto one common grid (40 m pixels) centred on the
+  epicenter, and cropped Sentinel-1 to exactly NISAR's footprint. WHY: so every
+  comparison is pixel-for-pixel fair - same area, same pixels, same zero point R.
+
+STEP 2 - Correct the ionosphere on the NISAR phase.
+  We subtracted NISAR's split-spectrum ionosphere estimate. WHY: to remove a fake
+  long-wavelength signal (tens of cm) that would otherwise contaminate the movement
+  map. (Script: iono_correct.py)
+
+STEP 3 - Measure COHERENCE for both sensors near the fault.
+  We computed how much usable (coherent) signal each sensor keeps in the near-fault
+  zone (within 25 km of the epicenter). WHY: to demonstrate advantage (A), that L-band
+  stays coherent in the forest where C-band decorrelates. (Script: compare_L_vs_C.py)
+
+STEP 4 - Build the "required vs realized fringe rate" picture (the aliasing test).
+  This is the centerpiece. For every coherent near-fault pixel we asked two questions:
+    (a) REQUIRED: how fast would the fringes have to spin to capture the TRUE ground
+        movement? We get the true movement from the pixel OFFSETS (which never alias),
+        then express its steepness in "C-band cycles per pixel."
+    (b) REALIZED: how fast did each sensor's fringes ACTUALLY spin (from its own
+        unwrapped phase)?
+  WHY this design: if a sensor is aliasing, its REALIZED rate will flat-line (stick
+  near the Nyquist ceiling) even as the REQUIRED rate climbs far above it. Crucially,
+  we only look at pixels that are COHERENT IN BOTH sensors - so if C-band still fails,
+  it cannot be blamed on forest noise (advantage A); it must be aliasing (advantage B).
+  (Scripts: compare_L_vs_C.py, aliasing_empirical.py)
+
+STEP 5 - Diagnose and REBUILD the near-fault movement field.
+  When we looked closely, we found NISAR's own provisional unwrapped phase ALSO went
+  wrong right at the fault - not from aliasing (its fringes are big enough) but because
+  the provisional unwrapping software over-smoothed and even flipped the steep part,
+  flattening a real ~1.8 m step down to ~0.9 m. We proved this by comparing to two
+  independent references: the pixel offsets AND the Okada physics model. Both agreed
+  with each other and disagreed with the phase near the fault.
+  So we REBUILT the movement map:
+    - near the fault (<= 20 km): use the pixel OFFSETS (the truth),
+    - far from the fault (>= 26 km): use the PHASE (which is clean and less noisy),
+    - in between (20-26 km): blend smoothly.
+  We checked that the two agree in the overlap ring (26-36 km) before stitching -
+  they match at correlation 0.96 - so the seam is justified, not forced.
+  The result is the "hybrid field." (Scripts: fix_unwrapping.py,
+  nearfault_offset_rebuild.py)
+
+STEP 6 - Tie the map to ABSOLUTE movement with the Okada model.
+  We used the physics model to estimate the small residual movement at our zero point R
+  and added it back, converting the relative map to an absolute one. We validated the
+  model against the data in the far field (where the model is trustworthy).
+  (Scripts: okada_tie.py, okada_tie_distributed.py)
+
+STEP 7 - Track one near-fault point through time.
+  Using a stack of earlier passes, we followed one near-fault point (point P) over
+  time, referenced to the stable point R, to show the coseismic jump stands out from
+  the normal background. (Scripts: nisar_timeseries.py, timeseries_corrected.py)
+
+STEP 8 - ROBUSTNESS CHECKS (the "could we be fooling ourselves?" step).
+  8a. The nearby M6.6 quake: could its movement be contaminating our near-fault stat?
+  8b. Cross-sensor geometry: are we comparing the two sensors fairly, given they look
+      from slightly different angles?
+  (Scripts: m66_contamination_check.py, aliasing_geometry_crosscheck.py)
+
+
+================================================================================
+  PART 5 - THE RESULTS (the actual numbers, in plain words)
+================================================================================
+
+RESULT 1 - L-band keeps far more usable signal near the fault (coherence).
+  In the near-fault zone, on identical pixels:
+    * NISAR L-band average coherence: 0.46; about 90% of pixels usable.
+    * Sentinel-1 C-band average coherence: 0.27; only about 34% of pixels usable.
+  PLAIN MEANING: In this wet, forested terrain, L-band keeps roughly 3x as much
+  usable near-fault data as C-band. (Advantage A confirmed.)
+
+RESULT 2 - THE HEADLINE: C-band aliases near the fault; L-band does not.
+  Looking ONLY at pixels that are coherent in BOTH sensors (so forest noise is ruled
+  out), and using the offset-derived true movement as the yardstick:
+    * Fraction of near-fault pixels whose true movement is too steep for C-band
+      (above C-band's Nyquist limit): ABOUT 52% (0.516).
+    * Fraction too steep for L-band (above L-band's own, 4.4x higher, limit): UNDER 1%
+      (0.006).
+  And C-band's actually-realized fringe rate FLAT-LINES at about 0.09 cycle/pixel
+  wherever the required rate goes super-Nyquist - the tell-tale fingerprint of
+  aliasing, not noise.
+  PLAIN MEANING: On about half of the GOOD (coherent) near-fault pixels, C-band simply
+  cannot represent the movement - not because of forest, but because its fringes spin
+  too fast and alias. L-band, with the same pixels and the same movement, is fine on
+  more than 99% of them. THIS is the paper's new, specific, empirical point.
+
+RESULT 3 - The near-fault movement is about twice what the raw phase suggested.
+  * Across-fault LOS step from the corrupted raw phase: 91.6 cm.
+  * Across-fault LOS step from the pixel offsets (the truth): ~180 cm.
+  * From the stitched hybrid map (slightly diluted by the blend zone): 140 cm.
+  Near-fault movement toward the satellite reaches roughly 2 metres - consistent with
+  ~7 m of fault slip for a Mw 7.7. The raw phase had under-counted it by about half.
+  PLAIN MEANING: even L-band's quick-look phase product under-measured the near-fault
+  movement; using the offsets recovers the true, much larger, step.
+
+RESULT 4 - The absolute referencing is anchored, with an honest uncertainty.
+  The Okada physics model reproduces the observed FAR-field movement at correlation
+  0.91 (very good), and predicts our zero point R is itself moved by about -25 cm.
+  A more detailed (distributed-slip) version of the model gives about -40 cm. We adopt
+  -25 cm as primary and quote -25 to -40 cm as the uncertainty.
+  PLAIN MEANING: we can state absolute movement, with a stated +/- coming from the
+  model choice. We are upfront that this is model-based, not GPS-based.
+
+RESULT 5 - The time-series shows a clean coseismic jump.
+  Our near-fault point P sits quiet (movement of a couple of cm, within error) through
+  the pre-quake passes, then jumps by about 23 cm at the 9 Oct event and holds. The
+  jump is far larger than the background scatter.
+  PLAIN MEANING: the signal we attribute to the earthquake really appears at the
+  earthquake, not gradually or randomly.
+
+RESULT 6 - The nearby M6.6 quake does NOT contaminate the headline.
+  The M6.6 is ~77 km west - entirely OUTSIDE our analysis grid, and 52 km from the
+  nearest near-fault pixel we use. Excluding a generous buffer around it removes ZERO
+  of our near-fault pixels (the 52%/under-1% numbers don't budge), and a physics model
+  of the M6.6 contributes a movement-steepness ~670x below the Nyquist limit in our
+  zone. PLAIN MEANING: the second quake is irrelevant to our result. Confirmed.
+
+RESULT 7 - The L-vs-C comparison is geometrically FAIR.
+  The two satellites look from slightly different angles ("incidence"). We checked the
+  real angles near the fault: NISAR 46.4 degrees vs Sentinel-1 44.9 degrees - only
+  1.4 degrees apart. That tiny difference changes the headline fraction by at most
+  about one percentage point (52% stays 50-53%), and leaves the L-band result
+  unchanged. PLAIN MEANING: we are not winning the comparison on a geometry technicality;
+  the two sensors see essentially the same steepness, and C-band still aliases while
+  L-band doesn't.
+
+
+================================================================================
+  PART 6 - CRITICAL ANALYSIS (being hard on our own work)
+================================================================================
+
+This section is where we try to break our own conclusions, because a good reviewer
+will. For each worry: what it is, how serious, and what we did about it.
+
+6.1  "Isn't C-band just failing because of the forest, not aliasing?"  [ADDRESSED]
+  This is THE obvious objection, and it would sink the paper if true. We defused it by
+  design: the headline statistic is computed ONLY on pixels that are coherent in BOTH
+  sensors. On those pixels forest noise is, by construction, not the problem - yet
+  C-band still cannot represent half of them, and its realized fringe rate flat-lines.
+  That is the signature of aliasing, not decorrelation. STRONG.
+
+6.2  "Are the pixel offsets really 'truth'?"  [REASONABLY ADDRESSED, has a soft edge]
+  We treat pixel offsets as the near-fault ground truth. Their credibility rests on
+  TWO independent agreements: (a) they match the Okada physics model near the fault,
+  and (b) they converge to the phase (correlation 0.96) in the 26-36 km ring where
+  phase is trustworthy. Two independent cross-checks agreeing is good evidence.
+  HOWEVER: offsets are intrinsically noisy and blurry (we smoothed them at ~400-480 m),
+  so the exact near-fault numbers (e.g., "180 cm step") carry a smoothing-dependent
+  uncertainty we have not fully quantified pixel-by-pixel. The QUALITATIVE story (the
+  step is far bigger than the raw phase said) is robust; the precise centimetre value
+  is softer. HONEST MEDIUM.
+
+6.3  "You used a physics model to set your zero. Isn't that circular?"  [PARTLY]
+  The absolute tie depends on the Okada model, and the two model flavors disagree
+  (-25 vs -40 cm). We are transparent about this and quote it as a range rather than a
+  single confident number. The deeper limitation is that there is NO GNSS/GPS near
+  this quake to give a truly independent ground zero, so the absolute level cannot be
+  nailed down better than the model allows. IMPORTANTLY, this only affects the ABSOLUTE
+  offset (a constant added to the whole map); it does NOT affect the headline aliasing
+  result or the coherence result, which are about gradients and relative patterns.
+  HONEST LIMITATION, correctly quarantined.
+
+6.4  "The detailed (distributed) model fits the far field WORSE (0.52) than the simple
+     one (0.91). That's backwards - shouldn't the better model fit better?"  [NOTED]
+  Yes, this is a little awkward and a sharp reviewer will notice. Our reading: our
+  reference point R is at ~38 km, which is "intermediate field," where the fit is
+  sensitive to the exact slip distribution and to small far-field model errors; and
+  the published finite-fault model may not be optimized for far-field geodesy. We note
+  it openly and use it to widen the uncertainty rather than hide it. A dedicated slip
+  inversion against our own data would resolve it - but that is a different, bigger
+  paper. ACKNOWLEDGED, not fully resolved (and arguably out of scope for a Letter).
+
+6.5  "The two sensors' image pairs cover different 12-day windows."  [MINOR]
+  NISAR spans 27 Sep -> 9 Oct; Sentinel-1 spans 5 Oct -> 17 Oct. Both windows contain
+  the 9 Oct mainshock, so both capture the coseismic jump, which dominates everything.
+  The small difference is some post-quake settling (afterslip/aftershocks) included in
+  one window but not the other. For a near-fault steepness/aliasing argument this is
+  second-order. Worth one sentence in the paper. MINOR.
+
+6.6  "The 'required' steepness came from NISAR's geometry - is that fair to C-band?"
+     [ADDRESSED]
+  Fair point in principle: the true movement projected into NISAR's viewing angle is
+  not identical to its projection into Sentinel-1's angle. We measured the real angles
+  and they differ by only 1.4 degrees near the fault, which moves the headline fraction
+  by at most ~1 percentage point and leaves L-band untouched. (Note: naively using the
+  whole-swath average S1 angle would suggest an 8-degree difference, but the epicenter
+  sits at Sentinel-1's far range where its angle rises to match NISAR - so near-fault,
+  where it matters, they agree.) ADDRESSED with a model-free check.
+
+6.7  "NISAR's own phase was corrupt near the fault - doesn't that undercut 'L-band is
+     great'?"  [HONEST, and actually reframed as a contribution]
+  Important nuance. L-band's PHYSICAL advantage (it does not alias) is real and proven.
+  But the PROVISIONAL, auto-generated NISAR phase product still mishandled the steepest
+  near-fault pixels by over-smoothing them. So the message is precise: L-band CAN
+  recover the near-fault signal (the physics works and the offsets prove the signal is
+  there and recoverable), but the quick-look unwrapping pipeline needs care - and the
+  pixel offsets are the reliable near-fault source today. This is a useful, honest
+  practitioner's lesson, not a weakness we hid. We state it plainly.
+
+6.8  "Is this really 'the first'? Is it novel enough?"  [FRAMED CORRECTLY]
+  We checked: NISAR L-band had already been used for other 2026 events, so we do NOT
+  claim "first coseismic from NISAR." The novelty we claim is narrower and defensible:
+  a direct, empirical, coherent-pixel demonstration that C-band loses the near-fault
+  signal specifically to ALIASING (not decorrelation), with L-band recovering it,
+  backed by unwrapping-free offsets. That framing is appropriate for a Letter.
+
+6.9  Things we did NOT do (scope honesty).
+  - No full, custom slip inversion from our own data (that's a bigger paper).
+  - No GNSS validation (none available for this quake).
+  - No formal, pixel-wise error budget on the offset-derived near-fault values.
+  - No separation of coherence advantage by land-cover type (forest vs cleared) -
+    an optional refinement, not a gap in the main argument.
+  None of these undermine the two headline results (coherence advantage; aliasing
+  advantage). They are future work or out of a Letter's scope.
+
+6.10  OVERALL STRENGTH OF THE ARGUMENT.
+  The two central claims - (1) L-band keeps coherence where C-band fails, and (2) on
+  coherent pixels, C-band additionally aliases near the fault while L-band does not -
+  are each supported by multiple, independent lines of evidence that agree with one
+  another (offsets, phase, and an independent physics model all triangulate). The
+  parts that are softer (absolute level, exact centimetre values near the fault) have
+  been isolated so they do NOT prop up the headline. The most likely reviewer
+  objections (forest-vs-aliasing, the nearby M6.6, cross-sensor fairness) have each
+  been met with a specific, quantitative check. This is a solid, honest Letter.
+
+
+================================================================================
+  PART 7 - BOTTOM LINE
+================================================================================
+
+In one paragraph for a friend:
+  A big earthquake hit Panama. We used two kinds of radar satellites to measure the
+  ground movement. The old, short-wavelength kind (C-band / Sentinel-1) fails right
+  next to the fault - and we proved it fails for a specific, often-overlooked reason:
+  the movement is so steep that C-band's measurement "aliases," like a wagon wheel
+  that looks like it's spinning backward in a movie. The new, long-wavelength kind
+  (L-band / NISAR) does not have this problem, because its measurement "spokes" are
+  4.4x coarser and can keep up. We showed this on the real data, cleverly ruling out
+  the usual excuse (tropical-forest noise) by only comparing pixels where BOTH radars
+  still had a clean signal. We also rebuilt the true near-fault movement (about twice
+  what the quick-look product showed) using a second, independent radar technique that
+  never aliases, and we tied everything to physics and ruled out a nearby second quake
+  and any unfair viewing-angle advantage. The conclusion is clear and well-defended:
+  for big quakes in wet, vegetated regions, L-band radar sees what C-band literally
+  cannot.
+
+What is rock-solid:
+  * L-band's coherence advantage near the fault (3x more usable data).
+  * The aliasing result (C ~52% super-Nyquist vs L under 1%, on coherent pixels).
+  * That the nearby M6.6 and the viewing-angle difference do not drive the result.
+
+What is honestly uncertain (and stated as such):
+  * The exact absolute movement level (model-based, -25 to -40 cm, no GPS to pin it).
+  * The precise centimetre values right at the fault (offset smoothing dependence).
+
+Status of the core scientific work: COMPLETE and internally consistent. What remains
+is writing and figures (the manuscript), plus optional refinements - none of which
+change the science above.
+
+--------------------------------------------------------------------------------
+  KEY NUMBERS AT A GLANCE
+--------------------------------------------------------------------------------
+  Earthquake                         Mw 7.7, 9 Oct 2026, Azuero-Sona, Panama
+  L-band fringe size                 12.2 cm per fringe (wavelength 24.4 cm)
+  C-band fringe size                 2.8 cm per fringe  (wavelength 5.5 cm)
+  L vs C wavelength ratio            4.4x
+  Near-fault coherence  L / C        0.46 / 0.27  (usable pixels 90% / 34%)
+  Super-Nyquist (aliasing) fraction  C ~52% (0.516)  vs  L under 1% (0.006)
+  C-band realized rate (saturated)   flat-lines ~0.09 cycle/pixel
+  Across-fault step: raw phase       91.6 cm
+  Across-fault step: offsets (truth) ~180 cm   (hybrid map: 140 cm)
+  Offset<->phase agreement (ring)    correlation 0.96
+  Okada far-field model fit          correlation 0.91
+  Absolute offset at R               -25 cm (range -25 to -40 cm)
+  Time-series coseismic jump at P    ~23 cm
+  Nearby M6.6 distance               ~77 km west (off-grid; 0 pixels affected)
+  Viewing-angle (incidence) L / C    46.4 deg / 44.9 deg (differ by only 1.4 deg)
+
+--------------------------------------------------------------------------------
+  WHERE EACH RESULT LIVES (for anyone who wants to verify)
+--------------------------------------------------------------------------------
+  Coherence + fringe-rate setup      scripts/compare_L_vs_C.py   -> data/L_vs_C_stats_matched.json
+  Aliasing headline                  scripts/aliasing_empirical.py -> data/aliasing_empirical.json
+  Near-fault rebuild (offsets)       scripts/nearfault_offset_rebuild.py -> data/nearfault_rebuild_stats.json,
+                                                                            data/coseismic_hybrid_field.npz
+  Ionosphere correction              scripts/iono_correct.py     -> data/iono_correction_stats.json
+  Absolute tie (physics)             scripts/okada_tie.py        -> data/okada_tie.json
+  Time-series                        scripts/timeseries_corrected.py -> data/timeseries_corrected.json
+  M6.6 contamination check           scripts/m66_contamination_check.py -> data/m66_contamination_check.json
+  Geometry fairness check            scripts/aliasing_geometry_crosscheck.py -> data/aliasing_geometry_crosscheck.json
+  Full running log / status          STATUS.md
+
+================================================================================
+  END OF WALKTHROUGH
+================================================================================
